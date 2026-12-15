@@ -15,6 +15,7 @@ const SIDE_NEED = 244;
 
 // 网格棋盘（五子棋 15 路、围棋 9 路、攻略示意图）
 // opts: { stones:[[r,c,'b'|'w']], marks:[[r,c,label]], stars:[[r,c]], winCells:[[r,c]], last:[r,c], radius }
+// winCells 除了给棋子画红圈，还会把决胜连珠连成一条线（画在棋子下方）
 function drawGridBoard(x, y, size, n, opts) {
     const ctx = env.ctx;
     const s = env.s;
@@ -58,6 +59,18 @@ function drawGridBoard(x, y, size, n, opts) {
         }
     }
 
+    if (o.winCells && o.winCells.length > 1) {
+        const a = o.winCells[0];
+        const b = o.winCells[o.winCells.length - 1];
+        ctx.strokeStyle = 'rgba(214, 48, 48, 0.75)';
+        ctx.lineWidth = Math.max(3, cell * 0.18);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x + (a[1] + 0.5) * cell, y + (a[0] + 0.5) * cell);
+        ctx.lineTo(x + (b[1] + 0.5) * cell, y + (b[0] + 0.5) * cell);
+        ctx.stroke();
+    }
+
     const stones = o.stones || [];
     for (let i = 0; i < stones.length; i++) {
         const st = stones[i];
@@ -96,7 +109,7 @@ function drawGridBoard(x, y, size, n, opts) {
 }
 
 // 象棋棋盘：9 列 × 10 行，河界在第 4、5 行之间
-// opts: { pieces:[{r,c,side:'r'|'b',char}], marks:[[r,c,label]], selected:[r,c], last:{from,to}, targets:[[r,c]] }
+// opts: { pieces:[{r,c,side:'r'|'b',char}], marks:[[r,c,label]], selected:[r,c], last:{from,to}, targets:[[r,c]], checkKing:[r,c] }
 function drawXiangqiBoard(x, y, cell, opts) {
     const ctx = env.ctx;
     const s = env.s;
@@ -205,6 +218,18 @@ function drawXiangqiBoard(x, y, cell, opts) {
         core.drawText(p.char, cx, cy, rad * 1.05, isRed ? C.red : '#1f2329', 'center', true);
     }
 
+    // 被将军的将/帅套红圈，和棋盘上的可走点区分开
+    if (o.checkKing) {
+        const cx = px(o.checkKing[1]);
+        const cy = py(o.checkKing[0]);
+        ctx.strokeStyle = C.red;
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+        core.drawText('将', cx, cy - cell * 0.66, Math.max(10, cell * 0.38), C.red, 'center', true);
+    }
+
     const marks = o.marks || [];
     for (let i = 0; i < marks.length; i++) {
         const mk = marks[i];
@@ -257,8 +282,10 @@ function computeLayout(ratio) {
 
 // p: {x,y,w,h}；spec 见各玩法模块
 function drawSide(p, spec) {
-    // 侧栏内容按可用高度自适应字号
-    const u = Math.min(env.s, p.h / SIDE_NEED);
+    // 复盘详情多一行，按可用高度重新收紧字号，避免挤压按钮
+    const detailLines = spec.details ? spec.details.length : 0;
+    const need = SIDE_NEED + Math.max(0, detailLines - 1) * 16;
+    const u = Math.min(env.s, p.h / need);
     let y = p.y;
 
     core.drawText(spec.title, p.x, y + 13 * u, 22 * u, C.text, 'left', true);
@@ -307,17 +334,28 @@ function drawSide(p, spec) {
     core.drawText(spec.costText || '落子后显示时间', p.x + 12 * u, y + 33 * u, 11 * u, C.sub, 'left', false);
     y += timeH + 10 * u;
 
-    // 状态
-    const statusW = core.measureText(spec.statusText, 13 * u, false);
-    let statusSize = 13 * u;
-    if (statusW > p.w) {
-        statusSize = Math.max(9 * u, (13 * u * p.w) / statusW);
+    // 状态：将军用红条，复盘用多行说明，其余保持原样
+    if (spec.check) {
+        core.fillRoundRect(p.x, y, p.w, 28 * u, 7 * u, C.red);
+        core.drawText(spec.check, p.x + p.w / 2, y + 14 * u, 15 * u, '#ffffff', 'center', true);
+        y += 32 * u;
+    } else if (detailLines > 0) {
+        for (let i = 0; i < detailLines; i++) {
+            core.drawText(spec.details[i], p.x + p.w / 2, y + 10 * u + i * 16 * u, 12 * u, C.text, 'center', false);
+        }
+        y += (10 + detailLines * 16) * u + 4 * u;
+    } else {
+        const statusW = core.measureText(spec.statusText, 13 * u, false);
+        let statusSize = 13 * u;
+        if (statusW > p.w) {
+            statusSize = Math.max(9 * u, (13 * u * p.w) / statusW);
+        }
+        core.drawText(spec.statusText, p.x + p.w / 2, y + 10 * u, statusSize, C.text, 'center', false);
+        if (spec.thinking) {
+            core.drawText('思考中…', p.x + p.w / 2, y + 24 * u, 10 * u, C.blue, 'center', false);
+        }
+        y += 30 * u;
     }
-    core.drawText(spec.statusText, p.x + p.w / 2, y + 10 * u, statusSize, C.text, 'center', false);
-    if (spec.thinking) {
-        core.drawText('思考中…', p.x + p.w / 2, y + 24 * u, 10 * u, C.blue, 'center', false);
-    }
-    y += 20 * u + 10 * u;
 
     // 按钮：单按钮铺满一行，多按钮均分
     const buttons = spec.buttons || [];

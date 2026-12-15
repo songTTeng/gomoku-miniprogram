@@ -390,20 +390,39 @@ function create(host) {
         return list;
     }
 
+    // 当前该走的一方被将军时，返回提示文案和被将军的将/帅坐标
+    function checkInfo() {
+        if (state.screen !== 'play' || state.gameOver) {
+            return null;
+        }
+        const side = state.turn === 'player' ? state.playerSide : state.aiSide;
+        if (!xq.isInCheck(state.board, side)) {
+            return null;
+        }
+        const king = xq.findGeneral(state.board, side);
+        return {
+            king: king ? [king.r, king.c] : null,
+            text: side === state.playerSide ? '将军！你必须应将' : '将军！电脑正在应将',
+        };
+    }
+
     function drawBoard() {
         const b = layout.board;
         const cell = b.w / xq.COLS;
+        const check = checkInfo();
         ui.drawXiangqiBoard(b.x, b.y, cell, {
             pieces: boardPieces(),
             selected: state.selected ? [state.selected.r, state.selected.c] : null,
             targets: state.targets,
             last: state.lastMove,
+            checkKing: check ? check.king : null,
         });
         core.addHit(b.x, b.y, b.w, b.h, onBoardTap);
     }
 
     function drawSide() {
         const level = levelItem(state.level);
+        const check = checkInfo();
         const sub =
             '将死对方即胜 · ' +
             (level ? level.name : '困难') +
@@ -445,6 +464,7 @@ function create(host) {
             timeText: state.lastMoveTime,
             costText: state.lastMoveCost,
             statusText: state.statusText,
+            check: check ? check.text : null,
             thinking: state.thinking,
             buttons: buttons,
             hint: state.screen === 'setup' ? '选择难度和先后手后开局' : '每局只能悔棋一步',

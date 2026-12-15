@@ -77,6 +77,9 @@ function create(host) {
         statusText: '请选择难度和先后手',
         winCells: null,
         result: null,
+        review: false,
+        reviewTitle: '',
+        reviewDetail: [],
         turnStartAt: 0,
     };
 
@@ -101,6 +104,36 @@ function create(host) {
         return state.playerColor === BLACK ? '黑子' : '白子';
     }
 
+    // 棋盘记谱：列 A-O，行从下往上 15-1
+    function cellName(r, c) {
+        return String.fromCharCode(65 + c) + (SIZE - r);
+    }
+
+    // 把决胜连珠翻译成复盘说明：哪一手、什么方向、哪几个点
+    function buildReviewDetail(cells, result) {
+        const a = cells[0];
+        const b = cells[cells.length - 1];
+        const dr = Math.sign(b[0] - a[0]);
+        const dc = Math.sign(b[1] - a[1]);
+        let dir = '横向';
+        if (dr !== 0 && dc === 0) {
+            dir = '纵向';
+        } else if (dr > 0 && dc > 0) {
+            dir = '正斜（左上到右下）';
+        } else if (dr > 0 && dc < 0) {
+            dir = '反斜（右上到左下）';
+        }
+
+        const last = state.moves[state.moves.length - 1];
+        const who = result === 'win' ? '你' : '电脑';
+        const stone = state.board[last.r][last.c] === BLACK ? '黑棋' : '白棋';
+        const level = levelItem(state.level);
+        return [
+            '第 ' + state.moveCount + ' 手 ' + who + '落 ' + cellName(last.r, last.c) + '，' + stone + dir + '连成 ' + cells.length + ' 子',
+            '连珠 ' + cellName(a[0], a[1]) + ' → ' + cellName(b[0], b[1]) + ' · ' + (level ? level.name : '困难') + '难度 · 你执' + colorName() + (state.order === 'first' ? '先手' : '后手'),
+        ];
+    }
+
     // ---------- 对局流程 ----------
 
     function openSetup() {
@@ -121,6 +154,9 @@ function create(host) {
         state.undoUsed = false;
         state.winCells = null;
         state.result = null;
+        state.review = false;
+        state.reviewTitle = '';
+        state.reviewDetail = [];
         state.statusText = '请选择难度和先后手';
         core.requestRender();
     }
@@ -138,6 +174,9 @@ function create(host) {
         state.undoUsed = false;
         state.winCells = null;
         state.result = null;
+        state.review = false;
+        state.reviewTitle = '';
+        state.reviewDetail = [];
         state.moveCount = 0;
         state.playerMoveCount = 0;
         state.aiMoveCount = 0;
@@ -203,6 +242,10 @@ function create(host) {
             status = '电脑五子连珠，你输了';
         }
         state.statusText = status;
+        state.reviewTitle = title;
+        state.reviewDetail = winCells
+            ? buildReviewDetail(winCells, result)
+            : ['棋盘已下满，本局平局', '共 ' + state.moveCount + ' 手，双方都没有连成五子'];
         state.result = {
             title: title,
             content:
@@ -212,7 +255,7 @@ function create(host) {
                 state.playerMoveCount +
                 ' 子，电脑落 ' +
                 state.aiMoveCount +
-                ' 子。',
+                ' 子。\n点下方按钮查看输赢复盘。',
         };
     }
 
@@ -374,31 +417,42 @@ function create(host) {
                           },
                       },
                   ]
-                : [
-                      {
-                          label: state.undoUsed ? '悔棋已用完' : '悔棋',
-                          disabled: !canUndoNow(),
-                          accent: C.blue,
-                          onTap: onUndoTap,
-                      },
-                      { label: '重新开始', onTap: openSetup },
-                  ];
+                : state.review
+                  ? [
+                        { label: '再来一局', primary: true, onTap: openSetup },
+                        { label: '查看攻略', onTap: openGuide },
+                        { label: '返回首页', onTap: host.goHome },
+                    ]
+                  : [
+                        {
+                            label: state.undoUsed ? '悔棋已用完' : '悔棋',
+                            disabled: !canUndoNow(),
+                            accent: C.blue,
+                            onTap: onUndoTap,
+                        },
+                        { label: '重新开始', onTap: openSetup },
+                    ];
 
         ui.drawSide(layout.side, {
-            title: '五子棋',
+            title: state.review ? '复盘 · ' + state.reviewTitle : '五子棋',
             sub: sub,
             stats: [
                 { label: '操作数', value: state.moveCount },
                 { label: '你落子', value: state.playerMoveCount },
                 { label: '电脑落子', value: state.aiMoveCount },
             ],
-            timeLabel: '落子时间',
+            timeLabel: state.review ? '最后一手' : '落子时间',
             timeText: state.lastMoveTime,
             costText: state.lastMoveCost,
             statusText: state.statusText,
+            details: state.review ? state.reviewDetail : null,
             thinking: state.thinking,
             buttons: buttons,
-            hint: state.screen === 'setup' ? '选择难度和先后手后开局' : '每局只能悔棋一步',
+            hint: state.review
+                ? '棋盘上红圈标出的五子就是决胜连珠'
+                : state.screen === 'setup'
+                  ? '选择难度和先后手后开局'
+                  : '每局只能悔棋一步',
             onGuide: openGuide,
             onHome: host.goHome,
         });
@@ -469,7 +523,12 @@ function create(host) {
             ui.drawResult({
                 title: state.result.title,
                 content: state.result.content,
-                onConfirm: openSetup,
+                buttonText: '查看复盘',
+                onConfirm: function () {
+                    state.result = null;
+                    state.review = true;
+                    core.requestRender();
+                },
             });
         }
     }
