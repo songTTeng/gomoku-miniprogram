@@ -529,6 +529,11 @@ function create(host) {
                     state.review = true;
                     core.requestRender();
                 },
+                secondaryText: '重新开始',
+                onSecondary: function () {
+                    state.result = null;
+                    openSetup();
+                },
             });
         }
     }
@@ -559,6 +564,6 @@ module.exports = {
     name: '五子棋',
     tagline: '五子连珠即胜',
     desc: '15×15 棋盘，先连成五子者胜',
-    accent: '#1769e0',
+    accent: C.blue,
     create: create,
 };

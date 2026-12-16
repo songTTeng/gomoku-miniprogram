@@ -569,6 +569,6 @@ module.exports = {
     name: '象棋',
     tagline: '将死对方即胜',
     desc: '9×10 棋盘，红先黑后，将死或困毙对方',
-    accent: '#e34d59',
+    accent: C.red,
     create: create,
 };

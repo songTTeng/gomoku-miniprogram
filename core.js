@@ -12,24 +12,27 @@ const env = {
     pixelScale: 1, // 实际使用的画布缩放，setTransform 不可用时退回 1
 };
 
+// 视觉语言：棋谱纸、墨、朱砂、靛青。标题用宋体，正文用黑体，字本身就是气质的一部分。
 const C = {
-    page: '#f5f7fa',
-    board: '#e8c88f',
-    line: '#7a5a2b',
-    star: '#5c4219',
-    text: '#1f2329',
-    sub: '#646a73',
-    hint: '#8f959e',
-    blue: '#1769e0',
-    blueSoft: '#eaf2ff',
-    red: '#e34d59',
-    green: '#2e9e5b',
-    card: '#ffffff',
-    cardSoft: '#f7f8fa',
-    border: '#e5e8eb',
-    mask: 'rgba(31, 35, 41, 0.55)',
-    disabled: '#f2f3f5',
-    disabledText: '#b0b5bd',
+    page: '#F3EFE5', // 宣纸
+    board: '#E6D6B2', // 檀木棋盘
+    line: '#6E5D46', // 墨线
+    star: '#5A4B39',
+    text: '#25211B', // 墨
+    sub: '#6B6355', // 淡墨
+    hint: '#A39A88', // 远墨
+    blue: '#31596B', // 靛青：选中 / 攻略 / 可走点
+    blueSoft: '#E5EDF0',
+    red: '#B44330', // 朱砂：将军 / 决胜 / 主按钮
+    green: '#4C7A5A', // 松绿：围棋
+    card: '#FBF9F3', // 笺纸
+    cardSoft: '#F0ECE1',
+    border: '#D9CFBA',
+    mask: 'rgba(31, 30, 25, 0.58)',
+    disabled: '#EAE5DA',
+    disabledText: '#ABA393',
+    fontSans: '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
+    fontSerif: '"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif',
 };
 
 let hitAreas = [];
@@ -113,18 +116,18 @@ function strokeRoundRect(x, y, w, h, r, stroke, lineWidth) {
     env.ctx.stroke();
 }
 
-function drawText(text, x, y, size, color, align, bold) {
+function drawText(text, x, y, size, color, align, bold, serif) {
     const ctx = env.ctx;
-    ctx.font = (bold ? 'bold ' : '') + size.toFixed(1) + 'px sans-serif';
+    ctx.font = (bold ? 'bold ' : '') + size.toFixed(1) + 'px ' + (serif ? C.fontSerif : C.fontSans);
     ctx.fillStyle = color;
     ctx.textAlign = align || 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x, y);
 }
 
-function measureText(text, size, bold) {
+function measureText(text, size, bold, serif) {
     const ctx = env.ctx;
-    ctx.font = (bold ? 'bold ' : '') + size.toFixed(1) + 'px sans-serif';
+    ctx.font = (bold ? 'bold ' : '') + size.toFixed(1) + 'px ' + (serif ? C.fontSerif : C.fontSans);
     return ctx.measureText(text).width;
 }
 
@@ -152,7 +155,7 @@ function wrapText(text, maxWidth, size, bold) {
     return lines;
 }
 
-// 黑白棋子：深灰/浅灰径向渐变，五子棋与围棋共用
+// 黑白子：玄石与温玉，去掉纯黑纯白的塑料感
 function drawStone(cx, cy, rad, isBlack) {
     const ctx = env.ctx;
     const grad = ctx.createRadialGradient(
@@ -164,13 +167,13 @@ function drawStone(cx, cy, rad, isBlack) {
         rad
     );
     if (isBlack) {
-        grad.addColorStop(0, '#6b6b6b');
-        grad.addColorStop(0.6, '#1a1a1a');
-        grad.addColorStop(1, '#000000');
+        grad.addColorStop(0, '#696560');
+        grad.addColorStop(0.6, '#2A2723');
+        grad.addColorStop(1, '#171512');
     } else {
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.65, '#e9e9e9');
-        grad.addColorStop(1, '#cfcfcf');
+        grad.addColorStop(0, '#FFFDF7');
+        grad.addColorStop(0.65, '#F2EDE1');
+        grad.addColorStop(1, '#D8D0BE');
     }
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -178,10 +181,10 @@ function drawStone(cx, cy, rad, isBlack) {
     ctx.fill();
 }
 
-// 关键落点标记：蓝色半透明圆圈，可带标注文字（手数、禁、堵等）
+// 关键落点标记：靛青半透明圆圈，可带标注文字（手数、禁、堵等）
 function drawMark(cx, cy, rad, label) {
     const ctx = env.ctx;
-    ctx.fillStyle = 'rgba(23, 105, 224, 0.16)';
+    ctx.fillStyle = 'rgba(49, 89, 107, 0.16)';
     ctx.beginPath();
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();

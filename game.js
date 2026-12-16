@@ -87,73 +87,155 @@ function enterMode(id) {
 
 // ---------- 首页 ----------
 
-function drawIcon(x, y, size, id, accent) {
-    const s = env.s;
-    core.fillRoundRect(x, y, size, size, 10 * s, accent);
-
-    const ctx2 = env.ctx;
-    const pad = size * 0.18;
-    const inner = size - pad * 2;
-
-    ctx2.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx2.lineWidth = Math.max(1, s);
-    ctx2.beginPath();
-
+// 首页图标：三种玩法三种视觉语言，一眼能分清
+// 五子棋 -> 五子连珠；象棋 -> 立体棋子刻「車」；围棋 -> 星位棋盘黑白对峙
+function drawIcon(x, y, size, id) {
     if (id === 'xiangqi') {
-        // 象棋：画几横几竖加一条河界
-        for (let i = 0; i < 4; i++) {
-            const py = y + pad + (inner * i) / 3;
-            ctx2.moveTo(x + pad, py);
-            ctx2.lineTo(x + pad + inner, py);
-        }
-        for (let i = 0; i < 4; i++) {
-            const px = x + pad + (inner * i) / 3;
-            ctx2.moveTo(px, y + pad);
-            ctx2.lineTo(px, y + pad + inner * 0.42);
-            ctx2.moveTo(px, y + pad + inner * 0.58);
-            ctx2.lineTo(px, y + pad + inner);
-        }
-        ctx2.stroke();
-
-        core.drawStone(x + pad + inner * 0.3, y + pad + inner * 0.22, size * 0.1, false);
-        core.drawStone(x + pad + inner * 0.7, y + pad + inner * 0.78, size * 0.1, true);
+        drawXiangqiIcon(x, y, size);
+    } else if (id === 'go') {
+        drawGoIcon(x, y, size);
     } else {
-        // 五子棋 / 围棋：方格 + 几颗子
-        const n = id === 'go' ? 4 : 4;
-        for (let i = 0; i < n; i++) {
-            const p = y + pad + (inner * i) / (n - 1);
-            ctx2.moveTo(x + pad, p);
-            ctx2.lineTo(x + pad + inner, p);
-            const q = x + pad + (inner * i) / (n - 1);
-            ctx2.moveTo(q, y + pad);
-            ctx2.lineTo(q, y + pad + inner);
-        }
-        ctx2.stroke();
+        drawGomokuIcon(x, y, size);
+    }
+}
 
-        const cell = inner / (n - 1);
-        const stones =
-            id === 'go'
-                ? [
-                      [1, 1, true],
-                      [1, 2, true],
-                      [2, 2, false],
-                      [2, 1, true],
-                  ]
-                : [
-                      [1, 1, true],
-                      [1, 2, true],
-                      [1, 3, true],
-                      [2, 2, false],
-                      [2, 3, false],
-                  ];
-        for (let i = 0; i < stones.length; i++) {
-            core.drawStone(
-                x + pad + stones[i][1] * cell,
-                y + pad + stones[i][0] * cell,
-                size * 0.085,
-                stones[i][2]
-            );
+// 五子棋：横向五子连成一线，末子朱砂点睛，直指「连五即胜」
+function drawGomokuIcon(x, y, size) {
+    const s = env.s;
+    const ctx = env.ctx;
+    const pad = size * 0.15;
+    const inner = size - pad * 2;
+    core.fillRoundRect(x, y, size, size, 5 * s, C.board);
+    core.strokeRoundRect(x, y, size, size, 5 * s, C.border, Math.max(1, s));
+
+    const n = 5;
+    const cell = inner / (n - 1);
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = Math.max(1, 0.85 * s);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const p = pad + cell * i;
+        ctx.moveTo(x + pad, y + p);
+        ctx.lineTo(x + pad + inner, y + p);
+        ctx.moveTo(x + p, y + pad);
+        ctx.lineTo(x + p, y + pad + inner);
+    }
+    ctx.stroke();
+
+    const row = 2;
+    const rad = cell * 0.42;
+    const cy = y + pad + cell * row;
+    for (let c = 0; c < n; c++) {
+        const px = x + pad + cell * c;
+        core.drawStone(px, cy, rad, true);
+        if (c === n - 1) {
+            ctx.strokeStyle = C.red;
+            ctx.lineWidth = Math.max(1.5, 2 * s);
+            ctx.beginPath();
+            ctx.arc(px, cy, rad * 1.12, 0, Math.PI * 2);
+            ctx.stroke();
         }
+    }
+}
+
+// 象棋：楚河汉界棋盘底 + 一枚立体朱砂棋子刻「車」，这是象棋最强的识别符号
+function drawXiangqiIcon(x, y, size) {
+    const s = env.s;
+    const ctx = env.ctx;
+    core.fillRoundRect(x, y, size, size, 5 * s, C.board);
+    core.strokeRoundRect(x, y, size, size, 5 * s, C.border, Math.max(1, s));
+
+    const pad = size * 0.1;
+    const inner = size - pad * 2;
+    const cols = 5;
+    const cellW = inner / (cols - 1);
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = Math.max(1, 0.8 * s);
+    ctx.beginPath();
+    for (let i = 0; i < cols; i++) {
+        const px = x + pad + cellW * i;
+        ctx.moveTo(px, y + pad);
+        ctx.lineTo(px, y + pad + inner * 0.42);
+        ctx.moveTo(px, y + pad + inner * 0.58);
+        ctx.lineTo(px, y + pad + inner);
+    }
+    ctx.moveTo(x + pad, y + pad);
+    ctx.lineTo(x + pad + inner, y + pad);
+    ctx.moveTo(x + pad, y + pad + inner);
+    ctx.lineTo(x + pad + inner, y + pad + inner);
+    ctx.stroke();
+
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const r = size * 0.3;
+    const thick = size * 0.055;
+    // 棋子侧面厚度
+    ctx.fillStyle = '#9A6E3C';
+    ctx.beginPath();
+    ctx.arc(cx, cy + thick, r, 0, Math.PI * 2);
+    ctx.fill();
+    // 正面温木渐变
+    const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+    grad.addColorStop(0, '#F2DCAA');
+    grad.addColorStop(1, '#D6B173');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8A6236';
+    ctx.lineWidth = Math.max(1, 1.2 * s);
+    ctx.stroke();
+    // 内圈刻线
+    ctx.strokeStyle = '#B4894E';
+    ctx.lineWidth = Math.max(1, 0.9 * s);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+    ctx.stroke();
+    core.drawText('車', cx, cy + 0.5 * s, r * 1.3, C.red, 'center', true, true);
+}
+
+// 围棋：五路棋盘 + 星位 + 黑白子两角对峙，「星位」是围棋独有的符号
+function drawGoIcon(x, y, size) {
+    const s = env.s;
+    const ctx = env.ctx;
+    const pad = size * 0.14;
+    const inner = size - pad * 2;
+    core.fillRoundRect(x, y, size, size, 5 * s, C.board);
+    core.strokeRoundRect(x, y, size, size, 5 * s, C.border, Math.max(1, s));
+
+    const n = 5;
+    const cell = inner / (n - 1);
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = Math.max(1, 0.85 * s);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const p = pad + cell * i;
+        ctx.moveTo(x + pad, y + p);
+        ctx.lineTo(x + pad + inner, y + p);
+        ctx.moveTo(x + p, y + pad);
+        ctx.lineTo(x + p, y + pad + inner);
+    }
+    ctx.stroke();
+
+    // 星位小点：先画，避免被棋子盖住关键位置
+    ctx.fillStyle = C.star;
+    const starR = Math.max(1.6, 2.2 * s);
+    const stars = [[1, 1], [3, 1], [1, 3], [3, 3]];
+    for (let i = 0; i < stars.length; i++) {
+        ctx.beginPath();
+        ctx.arc(x + pad + cell * stars[i][0], y + pad + cell * stars[i][1], starR, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 黑白子左上角与右下角对峙，天元留空
+    const rad = cell * 0.44;
+    const layout = [
+        [1, 1, true], [2, 1, true], [1, 2, true],
+        [3, 3, false], [2, 3, false], [3, 2, false],
+    ];
+    for (let i = 0; i < layout.length; i++) {
+        const p = layout[i];
+        core.drawStone(x + pad + cell * p[0], y + pad + cell * p[1], rad, p[2]);
     }
 }
 
@@ -163,14 +245,22 @@ function drawHome() {
     const H = env.H;
     const pad = Math.round(16 * s);
 
-    const headerH = 62 * s;
-    core.drawText('对弈', pad, pad + 18 * s, 26 * s, C.text, 'left', true);
-    core.drawText('选一个玩法开始，都带难度分级和图文攻略', pad, pad + 44 * s, 12 * s, C.sub, 'left', false);
+    const headerH = 68 * s;
+    core.drawText('对弈', pad, pad + 19 * s, 28 * s, C.text, 'left', true, true);
 
-    const gap = 12 * s;
+    // 朱砂小印：首页唯一的重音
+    const seal = 26 * s;
+    core.fillRoundRect(W - pad - seal, pad + 4 * s, seal, seal, 4 * s, C.red);
+    core.drawText('棋', W - pad - seal / 2, pad + 4 * s + seal / 2, 15 * s, '#FFF9EF', 'center', true, true);
+
+    core.drawText('选一个玩法开始，都带难度分级和图文攻略', pad, pad + 47 * s, 12 * s, C.sub, 'left', false);
+    env.ctx.fillStyle = C.border;
+    env.ctx.fillRect(pad, pad + headerH - 6 * s, W - pad * 2, Math.max(1, s));
+
+    const gap = 10 * s;
     const footerH = 22 * s;
     const availH = H - pad * 2 - headerH - gap * (MODES.length - 1) - footerH;
-    const cardH = Math.max(72 * s, Math.min(118 * s, Math.floor(availH / MODES.length)));
+    const cardH = Math.max(90 * s, Math.min(165 * s, Math.floor(availH / MODES.length)));
     const cardW = W - pad * 2;
 
     let y = pad + headerH;
@@ -178,21 +268,25 @@ function drawHome() {
         const mode = MODES[i];
         const isLast = i === MODES.length - 1;
 
-        core.fillRoundRect(pad, y, cardW, cardH, 12 * s, C.card);
-        core.strokeRoundRect(pad, y, cardW, cardH, 12 * s, C.border, Math.max(1, s));
+        core.fillRoundRect(pad, y, cardW, cardH, 6 * s, C.card);
+        core.strokeRoundRect(pad, y, cardW, cardH, 6 * s, C.border, Math.max(1, s));
+        core.fillRoundRect(pad, y + 10 * s, 3 * s, cardH - 20 * s, 1.5 * s, mode.accent);
 
-        const iconSize = cardH - 24 * s;
-        drawIcon(pad + 12 * s, y + 12 * s, iconSize, mode.id, mode.accent);
+        const iconSize = cardH - 26 * s;
+        drawIcon(pad + 14 * s, y + 13 * s, iconSize, mode.id);
 
-        const tx = pad + 12 * s + iconSize + 14 * s;
-        core.drawText(mode.name, tx, y + cardH * 0.3, 20 * s, C.text, 'left', true);
+        const tx = pad + 14 * s + iconSize + 14 * s;
+        const textW = cardW - (tx - pad) - 30 * s;
+        core.drawText(mode.name, tx, y + cardH * 0.3, 20 * s, C.text, 'left', true, true);
         core.drawText(mode.tagline, tx, y + cardH * 0.55, 12 * s, mode.accent, 'left', false);
-        core.drawText(mode.desc, tx, y + cardH * 0.76, 11 * s, C.sub, 'left', false);
+        const descLines = core.wrapText(mode.desc, textW, 10.5 * s, false);
+        for (let k = 0; k < Math.min(2, descLines.length); k++) {
+            core.drawText(descLines[k], tx, y + cardH * 0.76 + k * 14 * s, 10.5 * s, C.sub, 'left', false);
+        }
 
-        // 右侧箭头
         const ax = pad + cardW - 22 * s;
         const ay = y + cardH / 2;
-        env.ctx.strokeStyle = C.hint;
+        env.ctx.strokeStyle = C.blue;
         env.ctx.lineWidth = 1.8 * s;
         env.ctx.beginPath();
         env.ctx.moveTo(ax - 5 * s, ay - 6 * s);
@@ -206,7 +300,7 @@ function drawHome() {
     }
 
     core.drawText(
-        '每个玩法都有四档难度 · 每局可悔棋一步',
+        '四档难度 · 每局可悔棋一步 · 胜负有复盘',
         W / 2,
         H - pad - 6 * s,
         11 * s,
@@ -243,7 +337,7 @@ function render() {
         core.resetHits();
         console.error('[game] 渲染失败', e && e.message, e && e.stack);
         try {
-            ctx.fillStyle = '#e34d59';
+            ctx.fillStyle = C.red;
             ctx.font = '13px sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';

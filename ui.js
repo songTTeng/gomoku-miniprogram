@@ -62,7 +62,7 @@ function drawGridBoard(x, y, size, n, opts) {
     if (o.winCells && o.winCells.length > 1) {
         const a = o.winCells[0];
         const b = o.winCells[o.winCells.length - 1];
-        ctx.strokeStyle = 'rgba(214, 48, 48, 0.75)';
+        ctx.strokeStyle = 'rgba(180, 67, 48, 0.85)';
         ctx.lineWidth = Math.max(3, cell * 0.18);
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -164,7 +164,7 @@ function drawXiangqiBoard(x, y, cell, opts) {
     const targets = o.targets || [];
     for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
-        ctx.fillStyle = 'rgba(23, 105, 224, 0.35)';
+        ctx.fillStyle = 'rgba(49, 89, 107, 0.32)';
         ctx.beginPath();
         ctx.arc(px(t[1]), py(t[0]), cell * 0.16, 0, Math.PI * 2);
         ctx.fill();
@@ -201,7 +201,7 @@ function drawXiangqiBoard(x, y, cell, opts) {
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = isRed ? C.red : '#3a3f47';
+        ctx.strokeStyle = isRed ? C.red : C.text;
         ctx.lineWidth = Math.max(1.2, 1.6 * s);
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
@@ -215,7 +215,7 @@ function drawXiangqiBoard(x, y, cell, opts) {
             ctx.stroke();
         }
 
-        core.drawText(p.char, cx, cy, rad * 1.05, isRed ? C.red : '#1f2329', 'center', true);
+        core.drawText(p.char, cx, cy, rad * 1.05, isRed ? C.red : C.text, 'center', true, true);
     }
 
     // 被将军的将/帅套红圈，和棋盘上的可走点区分开
@@ -288,7 +288,7 @@ function drawSide(p, spec) {
     const u = Math.min(env.s, p.h / need);
     let y = p.y;
 
-    core.drawText(spec.title, p.x, y + 13 * u, 22 * u, C.text, 'left', true);
+    core.drawText(spec.title, p.x, y + 13 * u, 22 * u, C.text, 'left', true, true);
 
     // 标题行右侧：攻略胶囊 + 首页胶囊，不占额外高度
     const guideW = 52 * u;
@@ -321,7 +321,7 @@ function drawSide(p, spec) {
     for (let i = 0; i < stats.length; i++) {
         const cx = p.x + colW * i + colW / 2;
         core.drawText(stats[i].label, cx, y + 16 * u, 11 * u, C.hint, 'center', false);
-        core.drawText('' + stats[i].value, cx, y + 35 * u, 20 * u, C.blue, 'center', true);
+        core.drawText('' + stats[i].value, cx, y + 35 * u, 20 * u, C.blue, 'center', true, true);
     }
     y += statsH + 8 * u;
 
@@ -366,7 +366,7 @@ function drawSide(p, spec) {
     for (let i = 0; i < buttons.length; i++) {
         const b = buttons[i];
         const bx = p.x + i * (btnW + gap);
-        const fill = b.primary ? C.blue : b.disabled ? C.disabled : C.card;
+        const fill = b.primary ? C.red : b.disabled ? C.disabled : C.card;
         const color = b.primary ? '#ffffff' : b.disabled ? C.disabledText : b.accent || C.text;
         core.fillRoundRect(bx, y, btnW, btnH, 6 * u, fill);
         if (!b.primary) {
@@ -401,7 +401,8 @@ function drawSetup(spec) {
     const padX = 18 * s;
     const innerW = dw - padX * 2;
 
-    core.fillRoundRect(dx, dy, dw, dh, 12 * s, C.card);
+    core.fillRoundRect(dx, dy, dw, dh, 10 * s, C.card);
+    core.strokeRoundRect(dx, dy, dw, dh, 10 * s, C.border, Math.max(1, s));
 
     // 右上角关闭按钮：画一个叉，不依赖字体里的特殊字符
     const closeSize = 28 * s;
@@ -418,7 +419,7 @@ function drawSetup(spec) {
     core.addHit(closeX, closeY, closeSize, closeSize, spec.onClose);
 
     let y = dy + 16 * s;
-    core.drawText(spec.title, dx + dw / 2, y + 10 * s, 18 * s, C.text, 'center', true);
+    core.drawText(spec.title, dx + dw / 2, y + 10 * s, 18 * s, C.text, 'center', true, true);
     y += 24 * s;
     core.drawText(spec.desc, dx + dw / 2, y + 7 * s, 11 * s, C.sub, 'center', false);
     y += 20 * s;
@@ -483,7 +484,7 @@ function drawSetup(spec) {
     y += orderH + 16 * s;
 
     const btnH = 38 * s;
-    core.fillRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.blue);
+    core.fillRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.red);
     core.drawText('开始', dx + dw / 2, y + btnH / 2, 15 * s, '#ffffff', 'center', true);
     core.addHit(dx + padX, y, innerW, btnH, spec.onStart);
     y += btnH + 8 * s;
@@ -514,30 +515,58 @@ function drawResult(spec) {
     core.resetHits();
 
     const dw = Math.min(W - 40 * s, 300 * s);
-    const dh = 172 * s;
-    const dx = Math.round((W - dw) / 2);
-    const dy = Math.round((H - dh) / 2);
     const padX = 18 * s;
     const innerW = dw - padX * 2;
+    const btnH = 38 * s;
+    const hasSecondary = typeof spec.onSecondary === 'function';
+    const lines = core.wrapText(spec.content, innerW, 12 * s, false);
 
-    core.fillRoundRect(dx, dy, dw, dh, 12 * s, C.card);
+    // 高度按内容行数与按钮数自适应，避免两个按钮时挤在一起
+    let dh = 22 * s + 30 * s + lines.length * 18 * s + 8 * s + btnH + 16 * s;
+    if (hasSecondary) {
+        dh += 9 * s + btnH;
+    }
+    dh = Math.max(dh, 172 * s);
+    const dx = Math.round((W - dw) / 2);
+    const dy = Math.round((H - dh) / 2);
+
+    core.fillRoundRect(dx, dy, dw, dh, 10 * s, C.card);
+    core.strokeRoundRect(dx, dy, dw, dh, 10 * s, C.border, Math.max(1, s));
+    // 笺纸左侧朱砂竖条：结算是这一局唯一需要用力的地方
+    core.fillRoundRect(dx + 8 * s, dy + 18 * s, 3 * s, 44 * s, 1.5 * s, C.red);
 
     let y = dy + 22 * s;
-    core.drawText(spec.title, dx + dw / 2, y + 10 * s, 20 * s, C.text, 'center', true);
+    core.drawText(spec.title, dx + dw / 2, y + 10 * s, 20 * s, C.text, 'center', true, true);
     y += 30 * s;
 
     // 说明可能多行，逐行居中
-    const lines = core.wrapText(spec.content, innerW, 12 * s, false);
     for (let i = 0; i < lines.length; i++) {
         core.drawText(lines[i], dx + dw / 2, y + 8 * s, 12 * s, C.sub, 'center', false);
         y += 18 * s;
     }
     y += 8 * s;
 
-    const btnH = 38 * s;
-    core.fillRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.blue);
+    // 主按钮：朱砂实心
+    core.fillRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.red);
     core.drawText(spec.buttonText || '确定', dx + dw / 2, y + btnH / 2, 15 * s, '#ffffff', 'center', true);
     core.addHit(dx + padX, y, innerW, btnH, spec.onConfirm);
+
+    // 次要按钮：笺纸底 + 描边，层级低于主按钮
+    if (hasSecondary) {
+        y += btnH + 9 * s;
+        core.fillRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.cardSoft);
+        core.strokeRoundRect(dx + padX, y, innerW, btnH, 6 * s, C.border, Math.max(1, s));
+        core.drawText(
+            spec.secondaryText || '重新开始',
+            dx + dw / 2,
+            y + btnH / 2,
+            14 * s,
+            C.text,
+            'center',
+            true
+        );
+        core.addHit(dx + padX, y, innerW, btnH, spec.onSecondary);
+    }
 }
 
 // ---------- 攻略页 ----------
@@ -572,11 +601,11 @@ function drawGuide(lesson, index, total, handlers) {
     y += 18 * u;
 
     let titleSize = 18 * u;
-    const titleW = core.measureText(lesson.title, titleSize, true);
+    const titleW = core.measureText(lesson.title, titleSize, true, true);
     if (titleW > innerW) {
         titleSize = Math.max(13 * u, (titleSize * innerW) / titleW);
     }
-    core.drawText(lesson.title, pad, y + 11 * u, titleSize, C.text, 'left', true);
+    core.drawText(lesson.title, pad, y + 11 * u, titleSize, C.text, 'left', true, true);
     y += 26 * u;
 
     const tagW = core.measureText(lesson.tag, 11 * u, false) + 16 * u;
@@ -654,7 +683,7 @@ function drawGuide(lesson, index, total, handlers) {
     }
     y += diagH + 8 * u;
 
-    core.drawText('蓝圈 = 关键位置，数字为手数', W / 2, y + 8 * u, 11 * u, C.hint, 'center', false);
+    core.drawText('靛青圈 = 关键位置，数字为手数', W / 2, y + 8 * u, 11 * u, C.hint, 'center', false);
     y += legendH;
 
     // 要点列表：圆点 + 文字
@@ -699,7 +728,7 @@ function drawGuide(lesson, index, total, handlers) {
     core.addHit(pad, navY, btnW, navH, handlers.onPrev);
 
     const nx = pad + btnW + gap;
-    core.fillRoundRect(nx, navY, btnW, navH, 6 * u, C.blue);
+    core.fillRoundRect(nx, navY, btnW, navH, 6 * u, C.red);
     core.drawText(isLast ? '完成' : '下一页', nx + btnW / 2, navY + navH / 2, 13 * u, '#ffffff', 'center', true);
     core.addHit(nx, navY, btnW, navH, handlers.onNext);
 

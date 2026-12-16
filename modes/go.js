@@ -599,6 +599,6 @@ module.exports = {
     name: '围棋',
     tagline: '围空多者胜',
     desc: '9×9 棋盘，中国规则数子，白方贴 3.5 目',
-    accent: '#2e9e5b',
+    accent: C.green,
     create: create,
 };
