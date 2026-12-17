@@ -239,6 +239,31 @@ function drawGoIcon(x, y, size) {
     }
 }
 
+// 合规信息：游戏名已在标题大字，这里补「适龄提示 + 健康游戏忠告」，
+// 让首页截图可直接用于提审（名称、适龄、忠告三项齐全）
+function drawCompliance(x, y, w) {
+    const s = env.s;
+    env.ctx.fillStyle = C.border;
+    env.ctx.fillRect(x, y, w, Math.max(1, s));
+
+    const badgeW = 24 * s;
+    const badgeH = 16 * s;
+    const rowY = y + 10 * s;
+    core.fillRoundRect(x, rowY, badgeW, badgeH, 3 * s, C.blue);
+    core.drawText('8+', x + badgeW / 2, rowY + badgeH / 2, 11 * s, '#FFF9EF', 'center', true);
+    core.drawText('适龄提示 · 8周岁及以上', x + badgeW + 8 * s, rowY + badgeH / 2, 10.5 * s, C.sub, 'left', false);
+
+    // 文化部标准健康游戏忠告文案
+    const health =
+        '健康游戏忠告：抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。';
+    const lines = core.wrapText(health, w, 9 * s, false);
+    let ty = rowY + badgeH + 10 * s;
+    for (let i = 0; i < Math.min(3, lines.length); i++) {
+        core.drawText(lines[i], x, ty, 9.5 * s, C.sub, 'left', false);
+        ty += 12.5 * s;
+    }
+}
+
 function drawHome() {
     const s = env.s;
     const W = env.W;
@@ -246,7 +271,7 @@ function drawHome() {
     const pad = Math.round(16 * s);
 
     const headerH = 68 * s;
-    core.drawText('对弈', pad, pad + 19 * s, 28 * s, C.text, 'left', true, true);
+    core.drawText('五子棋棋趣馆', pad, pad + 19 * s, 26 * s, C.text, 'left', true, true);
 
     // 朱砂小印：首页唯一的重音
     const seal = 26 * s;
@@ -258,7 +283,7 @@ function drawHome() {
     env.ctx.fillRect(pad, pad + headerH - 6 * s, W - pad * 2, Math.max(1, s));
 
     const gap = 10 * s;
-    const footerH = 22 * s;
+    const footerH = 82 * s; // 底部让位给合规区（适龄提示 + 健康游戏忠告）
     const availH = H - pad * 2 - headerH - gap * (MODES.length - 1) - footerH;
     const cardH = Math.max(90 * s, Math.min(165 * s, Math.floor(availH / MODES.length)));
     const cardW = W - pad * 2;
@@ -299,15 +324,7 @@ function drawHome() {
         y += cardH + (isLast ? 0 : gap);
     }
 
-    core.drawText(
-        '四档难度 · 每局可悔棋一步 · 胜负有复盘',
-        W / 2,
-        H - pad - 6 * s,
-        11 * s,
-        C.hint,
-        'center',
-        false
-    );
+    drawCompliance(pad, H - pad - 70 * s, W - pad * 2);
 }
 
 function makeEnter(id) {
