@@ -5,6 +5,7 @@
  */
 
 const core = require('./core.js');
+const GAME = require('./config.js');
 
 const env = core.env;
 const C = core.C;
@@ -250,13 +251,11 @@ function drawCompliance(x, y, w) {
     const badgeH = 16 * s;
     const rowY = y + 10 * s;
     core.fillRoundRect(x, rowY, badgeW, badgeH, 3 * s, C.blue);
-    core.drawText('8+', x + badgeW / 2, rowY + badgeH / 2, 11 * s, '#FFF9EF', 'center', true);
-    core.drawText('适龄提示 · 8周岁及以上', x + badgeW + 8 * s, rowY + badgeH / 2, 10.5 * s, C.sub, 'left', false);
+    core.drawText(GAME.ageBadge, x + badgeW / 2, rowY + badgeH / 2, 11 * s, '#FFF9EF', 'center', true);
+    core.drawText(GAME.ageText, x + badgeW + 8 * s, rowY + badgeH / 2, 10.5 * s, C.sub, 'left', false);
 
     // 文化部标准健康游戏忠告文案
-    const health =
-        '健康游戏忠告：抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。';
-    const lines = core.wrapText(health, w, 9 * s, false);
+    const lines = core.wrapText(GAME.healthNotice, w, 9 * s, false);
     let ty = rowY + badgeH + 10 * s;
     for (let i = 0; i < Math.min(3, lines.length); i++) {
         core.drawText(lines[i], x, ty, 9.5 * s, C.sub, 'left', false);
@@ -271,7 +270,7 @@ function drawHome() {
     const pad = Math.round(16 * s);
 
     const headerH = 68 * s;
-    core.drawText('五子棋棋趣馆', pad, pad + 19 * s, 26 * s, C.text, 'left', true, true);
+    core.drawText(GAME.name, pad, pad + 19 * s, 26 * s, C.text, 'left', true, true);
 
     // 朱砂小印：首页唯一的重音
     const seal = 26 * s;
